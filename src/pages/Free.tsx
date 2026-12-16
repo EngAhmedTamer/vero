@@ -5,46 +5,25 @@ import { FREE, FREE_BY_ID, embed, page, thumb, type FreeKind } from '../lib/free
 import { useT, runtime, type K } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { ListButton, Scroller, SectionTitle } from '../components/ui';
-import { tmdb, img, getToken, type Page } from '../lib/tmdb';
-
-/** Poster for a free film: TMDB poster when a key is available, Archive frame otherwise. */
-function useFreePoster(id: string) {
-  const f = FREE_BY_ID[id];
-  const [poster, setPoster] = useState<string>('');
-  useEffect(() => {
-    if (!f || !getToken()) return;
-    let live = true;
-    tmdb<Page>(`search/${f.tmdbType ?? 'movie'}`, { query: f.search, year: f.year })
-      .then((r) => {
-        const hit = r.results.find((x) => x.poster_path) ?? null;
-        if (live && hit?.poster_path) setPoster(img(hit.poster_path, 'w342'));
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [f]);
-  return poster;
-}
 
 export function FreeCard({ id, grid }: { id: string; grid?: boolean }) {
   const f = FREE_BY_ID[id];
   const { lang, t } = useT();
-  const poster = useFreePoster(id);
+  const poster = '';
   if (!f) return null;
   return (
     <Link to={`/watch/${f.id}`} className={`group relative block flex-none ${grid ? '' : 'w-[140px] sm:w-[170px] lg:w-[185px]'}`}>
       <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-ink-700 ring-1 ring-white/5">
         <img src={poster || thumb(f.id)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} className={`h-full w-full transition duration-500 group-hover:scale-[1.04] ${poster ? 'object-cover' : 'object-cover object-center'}`} />
         {!poster && <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/10" />}
-        {!poster && <p className="absolute inset-x-3 bottom-3 line-clamp-3 text-[15px] font-semibold leading-snug text-white">{f.title[lang]}</p>}
+        {!poster && <p className="absolute inset-x-3 bottom-3 line-clamp-3 text-[15px] font-semibold leading-snug text-white" dir="ltr" style={{ textAlign: 'start' }}>{f.title.en}</p>}
         <span className="absolute start-2 top-2 rounded-md bg-mint px-1.5 py-0.5 text-[11px] font-bold text-ink">{t('freeAds')}</span>
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
           <span className="grid h-14 w-14 place-items-center rounded-full bg-ember text-white shadow-xl"><Play size={24} fill="currentColor" /></span>
         </span>
       </div>
       <div className="mt-2 px-0.5">
-        <p className="line-clamp-1 text-[14px] font-medium text-mist">{f.title[lang]}</p>
+        <p className="line-clamp-1 text-[14px] font-medium text-mist" dir="ltr" style={{ textAlign: 'start' }}>{f.title.en}</p>
         <p className="text-[12px] text-mist-400"><span dir="ltr">{f.year}</span> · {runtime(f.minutes, lang)}</p>
       </div>
     </Link>
@@ -82,8 +61,8 @@ export function Watch() {
   const { pushHistory } = useStore();
   useEffect(() => {
     if (f) {
-      pushHistory({ key: `free-${f.id}`, kind: 'free', id: f.id, title: f.title[lang], poster: thumb(f.id), year: String(f.year) });
-      document.title = `${f.title[lang]} — Vero`;
+      pushHistory({ key: `free-${f.id}`, kind: 'free', id: f.id, title: f.title.en, poster: thumb(f.id), year: String(f.year) });
+      document.title = `${f.title.en} — Vero`;
     }
   }, [f, lang, pushHistory]);
   if (!f) return <Navigate to="/free" replace />;
@@ -91,12 +70,11 @@ export function Watch() {
   return (
     <div className="mx-auto max-w-site px-0 pb-10 pt-20 sm:px-8 lg:px-12">
       <div className="aspect-video w-full overflow-hidden bg-black sm:rounded-2xl">
-        <iframe src={embed(f.id)} title={f.title[lang]} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen className="h-full w-full" />
+        <iframe src={embed(f.id)} title={f.title.en} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen className="h-full w-full" />
       </div>
       <div className="mt-6 grid gap-8 px-4 sm:px-0 lg:grid-cols-[1fr_320px]">
         <div>
-          <h1 className="text-[clamp(1.8rem,3.4vw,2.6rem)] font-bold">{f.title[lang]}</h1>
-          {lang === 'ar' && <p className="mt-1 text-mist-400" dir="ltr">{f.title.en}</p>}
+          <h1 className="text-[clamp(1.8rem,3.4vw,2.6rem)] font-bold" dir="ltr" style={{ textAlign: 'start' }}>{f.title.en}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-mist-300">
             <span dir="ltr">{f.year}</span>
             <span>{runtime(f.minutes, lang)}</span>
@@ -106,7 +84,7 @@ export function Watch() {
           </p>
           <p className="mt-5 max-w-3xl text-[17px] leading-relaxed text-mist">{f.about[lang]}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <ListButton item={{ key: `free-${f.id}`, kind: 'free', id: f.id, title: f.title[lang], poster: thumb(f.id), year: String(f.year) }} />
+            <ListButton item={{ key: `free-${f.id}`, kind: 'free', id: f.id, title: f.title.en, poster: thumb(f.id), year: String(f.year) }} />
             <a href={page(f.id)} target="_blank" rel="noreferrer" className="btn bg-white/10 text-white hover:bg-white/20"><ExternalLink size={17} /> {t('watchOnArchive')}</a>
           </div>
         </div>

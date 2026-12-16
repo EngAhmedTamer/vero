@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Film, KeyRound, Plus, Check, Star, X } from 'lucide-react';
-import { img, titleOf, typeOf, yearOf, type Item } from '../lib/tmdb';
+import { ChevronLeft, ChevronRight, Film, WifiOff, Plus, Check, Star, X } from 'lucide-react';
+import type { Title } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { useStore, type SavedItem } from '../lib/store';
 
@@ -54,25 +54,33 @@ export function ListButton({ item, compact }: { item: SavedItem; compact?: boole
   );
 }
 
-export function Card({ item, fallbackType = 'movie', wide }: { item: Item; fallbackType?: 'movie' | 'tv'; wide?: boolean }) {
-  const type = typeOf(item, fallbackType);
-  const title = titleOf(item);
-  const save: SavedItem = { key: `${type}-${item.id}`, kind: type, id: item.id, title, poster: img(wide ? item.backdrop_path : item.poster_path, wide ? 'w780' : 'w342'), year: yearOf(item) };
+export const saved = (t: Title): SavedItem => ({ key: `${t.kind}-${t.id}`, kind: t.kind, id: t.id, title: t.name, poster: t.poster, year: t.year });
+
+export function Card({ item, grid }: { item: Title; grid?: boolean }) {
   return (
-    <Link to={`/title/${type}/${item.id}`} className={`group relative block flex-none ${wide ? 'w-[280px] sm:w-[320px]' : 'w-[140px] sm:w-[170px] lg:w-[185px]'}`}>
-      <PosterImg src={wide ? img(item.backdrop_path || item.poster_path, 'w780') : img(item.poster_path, 'w342')} alt={title} className={`rounded-xl ring-1 ring-white/5 ${wide ? 'aspect-video' : 'aspect-[2/3]'}`} />
+    <Link to={`/title/${item.kind}/${item.id}`} className={`group relative block flex-none ${grid ? 'w-full' : 'w-[140px] sm:w-[170px] lg:w-[185px]'}`}>
+      <PosterImg src={item.poster} alt={item.name} className="aspect-[2/3] rounded-xl ring-1 ring-white/5" />
       <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-t from-black/80 via-black/0 opacity-0 transition group-hover:opacity-100" />
       <div className="absolute end-2 top-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-        <ListButton item={save} compact />
+        <ListButton item={saved(item)} compact />
       </div>
-      <div className="mt-2 px-0.5">
-        <p className="line-clamp-1 text-[14px] font-medium text-mist">{title}</p>
-        <p className="flex items-center gap-2 text-[12px] text-mist-400">
-          {yearOf(item) && <span dir="ltr">{yearOf(item)}</span>}
-          <Rating v={item.vote_average} />
+      <div className="mt-2 px-0.5" dir="ltr">
+        <p className="line-clamp-1 text-start text-[14px] font-medium text-mist" dir="auto">{item.name}</p>
+        <p className="flex items-center gap-2 text-[12px] text-mist-400" dir="auto">
+          {item.year && <span>{item.year}</span>}
+          <Rating v={item.rating} />
+          {!item.rating && item.genres[0] && <span className="line-clamp-1">{item.genres[0]}</span>}
         </p>
       </div>
     </Link>
+  );
+}
+
+export function Grid({ items }: { items: Title[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {items.map((it) => <Card key={`${it.kind}${it.id}`} item={it} grid />)}
+    </div>
   );
 }
 
@@ -130,23 +138,15 @@ export function SectionTitle({ children, to, sub }: { children: ReactNode; to?: 
   );
 }
 
-export function KeyNotice({ error, retry }: { error: string | null; retry?: () => void }) {
+export function ErrorNotice({ error, retry }: { error: string | null; retry?: () => void }) {
   const { t } = useT();
   if (!error) return null;
-  const key = error === 'missing-token' || error === 'invalid-token';
   return (
     <div className="mx-4 rounded-2xl border border-white/10 bg-ink-800 p-5 sm:mx-8 lg:mx-12">
       <div className="flex flex-wrap items-center gap-4">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-ember/15 text-ember"><KeyRound size={20} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-white">{error === 'invalid-token' ? t('badKey') : key ? t('needKey') : t('netErr')}</p>
-          {error === 'missing-token' && <p className="mt-1 text-[14px] text-mist-400">{t('needKeyDek')}</p>}
-        </div>
-        {key ? (
-          <Link to="/settings" className="btn bg-ember text-white hover:bg-ember-600">{t('goSettings')}</Link>
-        ) : (
-          retry && <button type="button" onClick={retry} className="btn bg-white/10 text-white hover:bg-white/20">{t('retry')}</button>
-        )}
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-ember/15 text-ember"><WifiOff size={20} /></span>
+        <p className="min-w-0 flex-1 font-semibold text-white">{error === 'not-found' ? t('notFound') : t('netErr')}</p>
+        {retry && error !== 'not-found' && <button type="button" onClick={retry} className="btn bg-white/10 text-white hover:bg-white/20">{t('retry')}</button>}
       </div>
     </div>
   );
@@ -177,19 +177,11 @@ export function Modal({ open, onClose, children, label }: { open: boolean; onClo
   );
 }
 
-export function TrailerModal({ ytKey, onClose, title }: { ytKey: string | null; onClose: () => void; title: string }) {
+export function TrailerModal({ src, onClose, title }: { src: string | null; onClose: () => void; title: string }) {
   return (
-    <Modal open={!!ytKey} onClose={onClose} label={title}>
+    <Modal open={!!src} onClose={onClose} label={title}>
       <div className="aspect-video overflow-hidden rounded-2xl bg-black shadow-2xl">
-        {ytKey && (
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${ytKey}?autoplay=1&rel=0`}
-            title={title}
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-            className="h-full w-full"
-          />
-        )}
+        {src && <video src={src} controls autoPlay playsInline className="h-full w-full" />}
       </div>
     </Modal>
   );

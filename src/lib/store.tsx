@@ -50,8 +50,8 @@ const Ctx = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [lang, setLangS] = useState<Lang>(() => read('lang', detectLang()));
   const [region, setRegionS] = useState<string>(() => read('region', 'EG'));
-  const [list, setList] = useState<SavedItem[]>(() => read('list', []));
-  const [history, setHistory] = useState<SavedItem[]>(() => read('history', []));
+  const [list, setList] = useState<SavedItem[]>(() => read('list2', []));
+  const [history, setHistory] = useState<SavedItem[]>(() => read('history2', []));
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const exists = list.some((x) => x.key === item.key);
       const next = exists ? list.filter((x) => x.key !== item.key) : [item, ...list];
       setList(next);
-      write('list', next);
+      write('list2', next);
       return !exists;
     },
     [list],
@@ -78,7 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const pushHistory = useCallback((item: SavedItem) => {
     setHistory((h) => {
       const next = [item, ...h.filter((x) => x.key !== item.key)].slice(0, 20);
-      write('history', next);
+      write('history2', next);
       return next;
     });
   }, []);

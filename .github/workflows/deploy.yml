@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Daily refresh of the series catalogue (03:17 Cairo time)
+    - cron: '17 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,10 +27,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Build series catalogue from TVmaze
+        run: node scripts/build-catalog.mjs
+        timeout-minutes: 15
+        continue-on-error: true
       - run: npm run build
-        env:
-          # Optional: add a repository secret named TMDB_TOKEN to ship a built-in key.
-          VITE_TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -101,10 +101,10 @@ function Footer() {
           <Link to="/about" className="text-mist-300 hover:text-white">{t('about')}</Link>
         </div>
         <div className="text-[13px] leading-relaxed text-mist-500">
-          <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" className="mb-3 inline-flex items-center gap-2 rounded-md bg-[#0d253f] px-3 py-1.5 font-bold text-[#90cea1]" dir="ltr">
-            TMDB
-          </a>
-          <p>{t('tmdbCredit')}</p>
+          <p>{t('credits')}</p>
+          <p className="mt-2" dir="ltr" style={{ textAlign: 'start' }}>
+            <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer" className="text-mist-300 hover:text-white">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="text-mist-300 hover:text-white">CC BY-SA 4.0</a>
+          </p>
           <p className="mt-2">{lang === 'ar' ? 'الأفلام المجانية من Internet Archive، ملكية عامة أو برخص Creative Commons.' : 'Free films via the Internet Archive, public domain or Creative Commons licensed.'}</p>
         </div>
       </div>
