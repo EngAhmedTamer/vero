@@ -210,16 +210,16 @@ function fromShow(s: any): Title {
 }
 
 /** Compact record produced by scripts/build-catalog.mjs. */
-interface Slim { i: number; n: string; y: string; d?: string; p: string; g: string[]; l?: string; w: number; r?: number; s?: string; net?: string }
+interface Slim { i: number; n: string; y: string; d?: string; p: string; g?: string[]; l?: string; w: number; r?: number; s?: string; net?: string }
 const fromSlim = (x: Slim): Title => ({
   kind: 'tv',
   id: String(x.i),
   name: englishName(x.n),
   year: x.y,
   date: x.d,
-  poster: x.p,
+  poster: x.p.startsWith('http') ? x.p : `https://static.tvmaze.com/uploads/images/medium_portrait/${x.p}`,
   rating: x.r,
-  genres: x.g,
+  genres: x.g ?? [],
   lang: x.l,
   weight: x.w,
   status: x.s,

@@ -24,7 +24,8 @@ const slim = (s) => ({
   n: s.name,
   y: s.premiered.slice(0, 4),
   d: s.premiered,
-  p: s.image.medium.replace(/^http:/, 'https:'),
+  // Store only the path after the common TVmaze prefix to keep the file small.
+  p: s.image.medium.replace(/^https?:\/\/static\.tvmaze\.com\/uploads\/images\/medium_portrait\//, ''),
   g: s.genres ?? [],
   l: s.language ?? undefined,
   w: s.weight ?? 0,
@@ -58,6 +59,14 @@ for (;;) {
   await sleep(550);
 }
 shows.sort((a, b) => b.w - a.w);
+// Keep every Arabic show plus the strongest of the rest, so the file stays light on phones.
+const LIMIT = 3000;
+const arabic = shows.filter((s) => s.l === 'Arabic');
+const rest = shows.filter((s) => s.l !== 'Arabic').slice(0, LIMIT);
+shows.length = 0;
+shows.push(...[...arabic, ...rest].sort((a, b) => b.w - a.w));
+// Drop empty fields.
+for (const s of shows) for (const k of Object.keys(s)) if (s[k] === undefined || s[k] === null || (Array.isArray(s[k]) && !s[k].length)) delete s[k];
 if (shows.length < 200) throw new Error(`Only ${shows.length} shows — refusing to write a thin catalogue`);
 await mkdir(new URL('.', OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), source: 'TVmaze (CC BY-SA 4.0)', shows }));
